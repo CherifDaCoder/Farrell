@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farrell | Social Ecosystem</title>
+    <style>
+        :root {
+            --bg: #ffffff; --border: #dbdbdb; --text: #262626;
+            --accent: #0095f6; --secondary: #8e8e8e; --heart: #ed4956;
+        }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; overflow: hidden; }
+
+        /* Navigation Sidebar */
+        .nav-sidebar { width: 245px; height: 100vh; border-right: 1px solid var(--border); padding: 20px; position: fixed; background: white; z-index: 100; }
+        .nav-logo { font-size: 28px; font-weight: 800; margin-bottom: 30px; cursor: pointer; letter-spacing: -1px; }
+        .nav-item { padding: 12px; margin: 4px 0; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 15px; transition: 0.2s; }
+        .nav-item:hover { background: #f2f2f2; }
+        .nav-item.active { font-weight: bold; background: #fafafa; }
+
+        /* Main Views */
+        .view-section { margin-left: 245px; width: calc(100% - 245px); display: none; height: 100vh; overflow-y: auto; }
+        .view-section.active { display: flex; flex-direction: column; }
+
+        /* Home Feed */
+        .feed-container { width: 470px; margin: 0 auto; padding-top: 20px; }
+        .post-card { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px; background: #fff; }
+        .post-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+        .post-actions { padding: 12px; display: flex; gap: 15px; font-size: 22px; cursor: pointer; }
+
+        /* Search & Explore Grids */
+        .grid-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 10px; max-width: 935px; margin: 0 auto; }
+        .grid-item img { width: 100%; aspect-ratio: 1/1; object-fit: cover; cursor: pointer; transition: 0.3s; }
+        .grid-item img:hover { opacity: 0.8; }
+
+        /* Reels Player */
+        .reels-wrapper { background: #000; width: 360px; height: 90vh; margin: 20px auto; border-radius: 12px; position: relative; display: flex; align-items: center; justify-content: center; }
+        .reel-video { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+
+        /* Messaging */
+        .msg-layout { display: flex; height: 100%; width: 100%; }
+        .msg-list { width: 350px; border-right: 1px solid var(--border); padding: 15px; }
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: #fff; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .bubble { padding: 10px 14px; border-radius: 18px; max-width: 70%; font-size: 14px; }
+        .bubble.sent { align-self: flex-end; background: var(--accent); color: white; }
+        .bubble.received { align-self: flex-start; background: #efefef; }
+
+        /* Notifications */
+        .notif-row { display: flex; align-items: center; gap: 12px; padding: 15px 25px; border-bottom: 1px solid #fafafa; }
+        .notif-row img { width: 44px; height: 44px; border-radius: 50%; }
+
+        /* Profile */
+        .profile-header { display: flex; align-items: center; gap: 60px; padding: 40px; max-width: 800px; margin: 0 auto; }
+        .profile-pic { width: 150px; height: 150px; border-radius: 50%; border: 1px solid var(--border); }
+
+        /* Modals */
+        .modal { display: none; position: fixed; z-index: 1000; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 15px; width: 400px; text-align: center; }
+        .modal-input { width: 90%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <!-- SHARED NAVIGATION -->
+    <nav class="nav-sidebar">
+        <div class="nav-logo" onclick="switchTab('home')">Farrell</div>
+        <div class="nav-item active" id="btn-home" onclick="switchTab('home')">🏠 <span>Home</span></div>
+        <div class="nav-item" id="btn-search" onclick="switchTab('search')">🔍 <span>Search</span></div>
+        <div class="nav-item" id="btn-explore" onclick="switchTab('explore')">🧭 <span>Explore</span></div>
+        <div class="nav-item" id="btn-reels" onclick="switchTab('reels')">🎬 <span>Reels</span></div>
+        <div class="nav-item" id="btn-messages" onclick="switchTab('messages')">✉️ <span>Messages</span></div>
+        <div class="nav-item" id="btn-notif" onclick="switchTab('notif')">❤️ <span>Notifications</span></div>
+        <div class="nav-item" onclick="openModal('createModal')">➕ <span>Create</span></div>
+        <div class="nav-item" id="btn-profile" onclick="switchTab('profile')">👤 <span>Profile</span></div>
+    </nav>
+
+    <!-- 1. HOME VIEW -->
+    <main id="view-home" class="view-section active">
+        <div class="feed-container" id="feed-root"></div>
+    </main>
+
+    <!-- 2. SEARCH VIEW -->
+    <main id="view-search" class="view-section">
+        <div style="padding: 20px; text-align: center;">
+            <input type="text" id="searchBar" placeholder="Search Farrell users..." class="modal-input" onkeyup="filterSearch()">
+        </div>
+        <div class="grid-container" id="search-grid"></div>
+    </main>
+
+    <!-- 3. EXPLORE VIEW -->
+    <main id="view-explore" class="view-section">
+        <div class="grid-container" id="explore-grid"></div>
+    </main>
+
+    <!-- 4. REELS VIEW -->
+    <main id="view-reels" class="view-section" style="background: #111;">
+        <div class="reels-wrapper">
+            <video class="reel-video" autoplay loop muted src="https://assets.mixkit.co"></video>
+            <div style="position: absolute; bottom: 20px; left: 20px; color: white;"><b>@farrell_reels</b><br>Enjoy the journey.</div>
+        </div>
+    </main>
+
+    <!-- 5. MESSAGES VIEW -->
+    <main id="view-messages" class="view-section">
+        <div class="msg-layout">
+            <div class="msg-list">
+                <h3>Direct</h3>
+                <div class="nav-item" onclick="openChat('Joe Schmoe')">Joe Schmoe</div>
+                <div class="nav-item" onclick="openChat('Design Team')">Design Team</div>
+            </div>
+            <div class="chat-main">
+                <div id="chat-header" style="padding: 15px; border-bottom: 1px solid var(--border); font-weight: bold;">Select a conversation</div>
+                <div class="chat-box" id="chat-window"></div>
+                <div style="padding: 15px; border-top: 1px solid var(--border); display: flex; gap: 10px;">
+                    <input type="text" id="msgInput" class="modal-input" style="margin: 0;" placeholder="Write a message...">
+                    <button onclick="sendMsg()" style="background: none; border: none; color: var(--accent); font-weight: bold; cursor: pointer;">Send</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 6. NOTIFICATIONS VIEW -->
+    <main id="view-notif" class="view-section">
+        <div class="notif-row"><img src="https://i.pravatar.cc"> <span><b>alex_web</b> liked your photo.</span></div>
+        <div class="notif-row"><img src="https://i.pravatar.cc"> <span><b>farrell_fan</b> started following you.</span></div>
+    </main>
+
+    <!-- 7. PROFILE VIEW -->
+    <main id="view-profile" class="view-section">
+        <header class="profile-header">
+            <img src="https://i.pravatar.cc" class="profile-pic">
+            <section>
+                <h2 id="p-username">farrell_user</h2>
+                <button onclick="openModal('editModal')" style="background: #efefef; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer;">Edit Profile</button>
+                <p><b>3</b> posts | <b>1.2k</b> followers</p>
+                <div id="p-bio">Social Media Reinvented.</div>
+            </section>
+        </header>
+        <div class="grid-container" id="profile-posts"></div>
+    </main>
+
+    <!-- MODALS (Create & Edit) -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <h3>New Post</h3>
+            <input type="text" id="postUrl" class="modal-input" placeholder="Image URL (e.g. https://picsum.photos)">
+            <textarea id="postCap" class="modal-input" placeholder="Caption..."></textarea>
+            <button onclick="addPost()" style="background: var(--accent); color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; cursor: pointer;">Share Post</button>
+            <p onclick="closeModal('createModal')" style="cursor: pointer; color: var(--secondary); margin-top: 10px;">Cancel</p>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3>Update Profile</h3>
+            <input type="text" id="edit-user" class="modal-input" placeholder="New Username">
+            <textarea id="edit-bio" class="modal-input" placeholder="New Bio"></textarea>
+            <button onclick="saveProfile()" style="background: var(--accent); color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; cursor: pointer;">Save</button>
+            <p onclick="closeModal('editModal')" style="cursor: pointer; color: var(--secondary); margin-top: 10px;">Cancel</p>
+        </div>
+    </div>
+
+    <script>
+        // TAB SWITCHER
+        function switchTab(id) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            if(document.getElementById('btn-'+id)) document.getElementById('btn-'+id).classList.add('active');
+        }
+
+        // CREATE POST LOGIC
+        function addPost() {
+            const url = document.getElementById('postUrl').value || 'https://picsum.photos?sig=' + Math.random();
+            const cap = document.getElementById('postCap').value || "No caption.";
+            const user = document.getElementById('p-username').innerText;
+
+            const post = document.createElement('article');
+            post.className = 'post-card';
+            post.innerHTML = `<div style="padding:12px;font-weight:600;">${user}</div><img src="${url}" class="post-img"><div class="post-actions">❤️ 💬 ✈️</div><div style="padding:12px;"><b>${user}</b> ${cap}</div>`;
+            document.getElementById('feed-root').prepend(post);
+
+            const gridImg = document.createElement('div');
+            gridImg.className = 'grid-item';
+            gridImg.innerHTML = `<img src="${url}">`;
+            document.getElementById('profile-posts').prepend(gridImg);
+
+            closeModal('createModal');
+            switchTab('home');
+        }
+
+        // PROFILE LOGIC
+        function saveProfile() {
+            document.getElementById('p-username').innerText = document.getElementById('edit-user').value || 'farrell_user';
+            document.getElementById('p-bio').innerText = document.getElementById('edit-bio').value || 'Bio updated.';
+            closeModal('editModal');
+        }
+
+        // CHAT LOGIC
+        function openChat(name) { document.getElementById('chat-header').innerText = name; }
+        function sendMsg() {
+            const input = document.getElementById('msgInput');
+            if (!input.value) return;
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble sent';
+            bubble.innerText = input.value;
+            document.getElementById('chat-window').appendChild(bubble);
+            input.value = "";
+        }
+
+        // GRID GENERATORS
+        function fillGrid(id) {
+            const g = document.getElementById(id);
+            for(let i=0; i<12; i++) {
+                g.innerHTML += `<div class="grid-item"><img src="https://picsum.photos{id+i}"></div>`;
+            }
+        }
+
+        // UTILS
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // INIT
+        window.onload = () => {
+            fillGrid('search-grid');
+            fillGrid('explore-grid');
+            addPost(); // Start with one post
+        }
+    </script>
+</body>
+</html>
